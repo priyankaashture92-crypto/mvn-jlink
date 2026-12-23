@@ -1,3 +1,4 @@
+```yaml
 name: Maven CI-CD with Tomcat 9
 
 on:
@@ -12,6 +13,7 @@ jobs:
     environment: DEV
 
     steps:
+
       # 1. Checkout source code
       - name: Checkout Source Code
         uses: actions/checkout@v4
@@ -24,15 +26,31 @@ jobs:
           java-version: '17'
           cache: maven
 
-      # 3. Check Maven version
-      - name: Check Maven Version
-        run: mvn -version
+      # 3. Check Java and Maven versions
+      - name: Check Java and Maven Version
+        run: |
+          java -version
+          mvn -version
 
-      # 4. Build WAR file
+      # 4. Build WAR file using Maven
       - name: Maven Build
         run: mvn clean package
 
-      # 5. Deploy WAR to Tomcat 9
+      # 5. Verify WAR file
+      - name: Verify WAR File
+        run: |
+          echo "Checking generated WAR file..."
+          ls -lh target/
+          WAR_FILE=$(find target -maxdepth 1 -type f -name "*.war" | head -n 1)
+
+          if [ -z "$WAR_FILE" ]; then
+            echo "ERROR: WAR file not found!"
+            exit 1
+          fi
+
+          echo "WAR file generated successfully: $WAR_FILE"
+
+      # 6. Deploy WAR file to Tomcat 9
       - name: Deploy to Tomcat 9
         env:
           TOMCAT_URL: ${{ secrets.TOMCAT_HOST }}
@@ -40,19 +58,27 @@ jobs:
           TOMCAT_PASSWORD: ${{ secrets.TOMCAT_PASSWORD }}
 
         run: |
-          WAR_FILE=$(find target -maxdepth 1 -name "*.war" | head -n 1)
+          set -e
+
+          WAR_FILE=$(find target -maxdepth 1 -type f -name "*.war" | head -n 1)
+
           if [ -z "$WAR_FILE" ]; then
-            echo "WAR file not found!"
+            echo "ERROR: WAR file not found!"
             exit 1
           fi
+
           if [ -z "$TOMCAT_URL" ] || [ -z "$TOMCAT_USERNAME" ] || [ -z "$TOMCAT_PASSWORD" ]; then
-            echo "Tomcat secrets are missing!"
+            echo "ERROR: Tomcat secrets are missing!"
             exit 1
           fi
-          echo "All secrets are available."
+
+          echo "All Tomcat secrets are available."
           echo "Starting WAR deployment..."
+
           curl --fail --show-error \
-            --user "$TOMCAT_USER:$TOMCAT_PASSWORD" \
+            --user "$TOMCAT_USERNAME:$TOMCAT_PASSWORD" \
             --upload-file "$WAR_FILE" \
             "$TOMCAT_URL/manager/text/deploy?path=/app&update=true"
-          echo "Deployment completed successfully!"
+
+          echo "WAR deployment completed successfully!"
+```
