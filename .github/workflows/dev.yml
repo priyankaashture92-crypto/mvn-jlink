@@ -1,4 +1,4 @@
-```yaml
+
 name: Maven CI-CD with Tomcat 9
 
 on:
@@ -81,4 +81,3 @@ jobs:
             "$TOMCAT_URL/manager/text/deploy?path=/app&update=true"
 
           echo "WAR deployment completed successfully!"
-```
